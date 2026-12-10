@@ -1,230 +1,557 @@
-# AutoRAG Intermediate
+# AutoRAG – Intermediate Level
 
-A modular, local-first Retrieval-Augmented Generation (RAG) learning project. It ingests Markdown and text files, splits them into overlapping chunks, stores them in SQLite, retrieves relevant passages with BM25-style lexical scoring, and returns an evidence-grounded answer with source citations.
+### A Modular Retrieval-Augmented Generation (RAG) System
 
-> **Scope:** This is an educational intermediate implementation. The answer generator is extractive (it selects and combines relevant sentences); it does not call an external LLM or claim to perform neural semantic search. This keeps the project runnable without API keys while making each RAG stage visible and replaceable.
+AutoRAG is an intermediate-level Python project that demonstrates how to build a document-based question-answering system using Retrieval-Augmented Generation (RAG) concepts.
 
-## Features
+The system allows users to ingest documents, split them into smaller text chunks, store them in an SQLite database, retrieve relevant information using BM25-style lexical search, and generate answers with source citations.
 
-- Ingest `.txt` and `.md` documents from a folder or through the API.
-- Configurable chunk size and overlap.
-- Persistent SQLite document and chunk store.
-- BM25-style ranked retrieval with query-term matching.
-- Evidence-grounded answers with document and chunk citations.
-- FastAPI REST API and interactive Swagger UI.
-- Command-line interface for ingestion, querying, and listing documents.
-- Unit tests for chunking, retrieval, and answer generation.
+The project follows a modular architecture, making it easier to understand, maintain, and extend with advanced RAG technologies.
 
-## Architecture
+---
+
+## 1. Project Overview
+
+Traditional question-answering systems may generate responses without referring to a specific knowledge source. AutoRAG addresses this limitation by retrieving relevant information from user-provided documents before constructing an answer.
+
+The project implements the following workflow:
+
+1. Document ingestion
+2. Text preprocessing and normalization
+3. Text chunking with overlap
+4. Document and chunk storage
+5. Relevant information retrieval
+6. Evidence-based answer generation
+7. Source citation generation
+
+**Note:** This implementation uses BM25-style lexical retrieval and extractive answer generation. It does not currently use an external LLM, embeddings, or a vector database. It is designed as a learning foundation for understanding RAG architecture.
+
+---
+
+## 2. Key Features
+
+- **Document Ingestion:** Supports Markdown (`.md`) and plain text (`.txt`) files.
+- **Text Preprocessing:** Normalizes whitespace and removes unnecessary formatting differences.
+- **Text Chunking:** Divides large documents into smaller chunks with configurable overlap.
+- **Persistent Storage:** Stores document metadata and text chunks using SQLite.
+- **Information Retrieval:** Uses BM25-style lexical scoring to identify relevant document chunks.
+- **Answer Generation:** Constructs answers using relevant sentences from retrieved documents.
+- **Source Citations:** Provides document names, chunk IDs, and retrieval scores.
+- **REST API:** Provides FastAPI endpoints for document ingestion and question answering.
+- **Command-Line Interface:** Supports document indexing, querying, and document listing.
+- **Unit Testing:** Includes tests for chunking, retrieval, and answer generation.
+
+---
+
+## 3. System Architecture
+
+The application follows a modular architecture with two primary workflows: document ingestion and question answering.
+
+### Architecture Diagram
 
 ```mermaid
 flowchart TD
-    A[Markdown / TXT files] --> B[Document Loader]
-    B --> C[Text Normalizer]
-    C --> D[Overlapping Chunker]
-    D --> E[SQLite Repository]
-    Q[User question] --> R[Query Processor]
-    R --> S[BM25-style Retriever]
-    E --> S
-    S --> T[Ranked Evidence Chunks]
-    T --> U[Extractive Answer Generator]
-    U --> V[Answer + Citations]
-    V --> W[CLI / FastAPI]
+    A["Input Documents (.md / .txt"] --> B["Document Loader"]
+    B --> C["Text Preprocessing"]
+    C --> D["Text Chunking"]
+    D --> E["SQLite Database"]
+
+    F["User Question"] --> G["Query Processing"]
+    G --> H["BM25-style Retrieval"]
+    E --> H
+
+    H --> I["Relevant Document Chunks"]
+    I --> J["Extractive Answer Generation"]
+    J --> K["Answer with Citations"]
+
+    K --> L["CLI / FastAPI"]
 ```
 
-### Request flow
+### Architecture Components
 
-1. **Ingestion:** Read supported files and normalize whitespace.
-2. **Chunking:** Split text into bounded chunks with overlap so context is not lost at boundaries.
-3. **Storage:** Persist source metadata and chunks in SQLite.
-4. **Retrieval:** Tokenize the question and rank chunks using a BM25-style score.
-5. **Answering:** Select relevant sentences from the highest-ranked evidence. If no useful evidence is found, return an explicit not-found response.
-6. **Citation:** Attach the source filename and chunk ID to every evidence item.
+| Component | Description |
+|---|---|
+| Document Loader | Reads Markdown and text files. |
+| Text Preprocessing | Normalizes the extracted text. |
+| Text Chunking | Splits documents into smaller overlapping chunks. |
+| SQLite Storage | Stores document metadata and chunks. |
+| Query Processing | Tokenizes the user's question. |
+| Retrieval Engine | Ranks relevant chunks using BM25-style scoring. |
+| Answer Generator | Selects relevant sentences from retrieved evidence. |
+| Citation Generator | Associates answers with their source documents. |
+| FastAPI | Exposes the functionality through REST endpoints. |
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for component responsibilities and design decisions.
+For a detailed technical explanation, refer to [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Project structure
+---
+
+## 4. Project Folder Structure
 
 ```text
 AutoRAG-Intermediate/
+│
 ├── autorag/
 │   ├── __init__.py
-│   ├── api.py              # FastAPI routes
-│   ├── answer.py           # Extractive answer generation
-│   ├── chunking.py         # Overlapping text chunking
-│   ├── cli.py              # Command-line interface
-│   ├── config.py           # Environment-based settings
-│   ├── ingestion.py        # File loading and ingestion pipeline
-│   ├── models.py           # Shared data models
-│   ├── retrieval.py        # BM25-style retrieval
-│   └── storage.py          # SQLite persistence
+│   ├── api.py
+│   ├── answer.py
+│   ├── chunking.py
+│   ├── cli.py
+│   ├── config.py
+│   ├── ingestion.py
+│   ├── models.py
+│   ├── retrieval.py
+│   └── storage.py
+│
 ├── docs/
 │   └── ARCHITECTURE.md
+│
 ├── sample_data/
 │   ├── ev_battery_basics.md
 │   └── wiring_harness_basics.md
+│
 ├── tests/
 │   ├── test_answer.py
 │   ├── test_chunking.py
 │   └── test_retrieval.py
+│
+├── data/
+│   └── autorag.db
+│
 ├── .env.example
 ├── .gitignore
+├── LICENSE
 ├── requirements.txt
 └── README.md
 ```
 
-## Requirements
+### Important Python Modules
 
-- Python 3.10 or newer
+| File | Responsibility |
+|---|---|
+| `api.py` | Implements FastAPI endpoints. |
+| `answer.py` | Generates evidence-based answers and citations. |
+| `chunking.py` | Performs text normalization and chunk splitting. |
+| `cli.py` | Provides command-line operations. |
+| `config.py` | Manages application configuration. |
+| `ingestion.py` | Loads and indexes documents. |
+| `models.py` | Defines shared data structures. |
+| `retrieval.py` | Implements BM25-style retrieval. |
+| `storage.py` | Manages SQLite database operations. |
+
+---
+
+## 5. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python 3.10+ | Core programming language |
+| SQLite | Database and persistent storage |
+| FastAPI | REST API development |
+| Uvicorn | API server |
+| Pydantic | Request validation |
+| BM25-style scoring | Document retrieval |
+| Unittest | Unit testing |
+| Git & GitHub | Version control |
+
+---
+
+## 6. Installation and Setup
+
+### Prerequisites
+
+Make sure the following are installed:
+
+- Python 3.10 or above
 - pip
+- Git
+- VS Code or another Python IDE
 
-## Installation
-
-### 1. Extract and enter the project
+### Step 1: Clone the Repository
 
 ```bash
-unzip AutoRAG-Intermediate.zip
-cd AutoRAG-Intermediate
+git clone https://github.com/Lokesh1571/AUTO-RAG.git
 ```
 
-### 2. Create a virtual environment
+Navigate into the project directory:
 
-**macOS / Linux**
+```bash
+cd AUTO-RAG
+```
+
+### Step 2: Create a Virtual Environment
+
+For macOS and Linux:
 
 ```bash
 python3 -m venv .venv
+```
+
+Activate the environment:
+
+```bash
 source .venv/bin/activate
 ```
 
-**Windows PowerShell**
+For Windows:
 
 ```powershell
 py -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\Scripts\activate
 ```
 
-### 3. Install dependencies
+### Step 3: Install Dependencies
 
 ```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+python3 -m pip install --upgrade pip
 ```
-
-### 4. Configure (optional)
 
 ```bash
-cp .env.example .env
+python3 -m pip install -r requirements.txt
 ```
 
-The project works with defaults; `.env` is optional. Set `AUTORAG_DB_PATH` to change the SQLite database location.
+### Step 4: Configure Environment Variables (Optional)
 
-## Quick start
+Refer to `.env.example` for the available settings.
 
-### Ingest the included sample documents
+The application reads configuration from environment variables. A `.env` file is not automatically loaded.
+
+Example for macOS/Linux:
 
 ```bash
-python -m autorag.cli ingest --path sample_data
+export AUTORAG_DB_PATH="data/autorag.db"
+export AUTORAG_CHUNK_SIZE="900"
+export AUTORAG_CHUNK_OVERLAP="150"
+export AUTORAG_TOP_K="5"
 ```
 
-### Ask a question
+---
+
+## 7. Running the Project
+
+### Step 1: Ingest Documents
+
+The project includes sample documents related to electric vehicle batteries and vehicle wiring harnesses.
+
+Run:
 
 ```bash
-python -m autorag.cli ask --question "What is the purpose of a vehicle wiring harness?"
+python3 -m autorag.cli ingest --path sample_data
 ```
 
-Try another question:
-
-```bash
-python -m autorag.cli ask --question "Why is cell balancing important in a battery pack?"
-```
-
-### List indexed documents
-
-```bash
-python -m autorag.cli documents
-```
-
-## Run the REST API
-
-```bash
-uvicorn autorag.api:app --reload
-```
-
-Open:
-
-- API base: http://127.0.0.1:8000
-- Swagger UI: http://127.0.0.1:8000/docs
-- Health check: http://127.0.0.1:8000/health
-
-### API examples
-
-Ingest a local folder:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/ingest" \
-  -H "Content-Type: application/json" \
-  -d '{"path":"sample_data"}'
-```
-
-Ask a question:
-
-```bash
-curl -X POST "http://127.0.0.1:8000/ask" \
-  -H "Content-Type: application/json" \
-  -d '{"question":"What does a BMS monitor?","top_k":4}'
-```
-
-Example response shape:
+Example output:
 
 ```json
 {
-  "answer": "A battery management system monitors ... [1]",
+  "indexed": [
+    {
+      "source": "ev_battery_basics.md",
+      "chunks": 2
+    },
+    {
+      "source": "wiring_harness_basics.md",
+      "chunks": 2
+    }
+  ],
+  "skipped": [],
+  "errors": [],
+  "indexed_count": 2,
+  "error_count": 0
+}
+```
+
+The exact chunk counts depend on the configured chunk size and document content.
+
+### Step 2: Ask Questions
+
+After indexing the documents, run:
+
+```bash
+python3 -m autorag.cli ask --question "What does a BMS monitor?"
+```
+
+Additional example questions:
+
+```bash
+python3 -m autorag.cli ask --question "Explain EV battery basics."
+```
+
+```bash
+python3 -m autorag.cli ask --question "What are the functions of a wiring harness?"
+```
+
+```bash
+python3 -m autorag.cli ask --question "Why is cell balancing important?"
+```
+
+The system retrieves relevant document chunks and generates an answer with citations.
+
+### Step 3: List Indexed Documents
+
+```bash
+python3 -m autorag.cli documents
+```
+
+This displays the documents currently stored in the SQLite database.
+
+---
+
+## 8. REST API Implementation
+
+AutoRAG uses FastAPI to expose its document ingestion and question-answering functionality through HTTP endpoints.
+
+### Start the API Server
+
+```bash
+python3 -m uvicorn autorag.api:app --reload
+```
+
+Once the server starts, access:
+
+| Resource | URL |
+|---|---|
+| API Base URL | http://127.0.0.1:8000 |
+| Swagger Documentation | http://127.0.0.1:8000/docs |
+| Health Check | http://127.0.0.1:8000/health |
+
+### Available API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks application and database health. |
+| POST | `/ingest` | Ingests documents from a server-accessible path. |
+| POST | `/ask` | Retrieves information and generates an answer. |
+| GET | `/documents` | Lists indexed documents. |
+
+### Example 1: Document Ingestion
+
+Endpoint:
+
+```http
+POST /ingest
+```
+
+Request:
+
+```json
+{
+  "path": "sample_data"
+}
+```
+
+### Example 2: Ask a Question
+
+Endpoint:
+
+```http
+POST /ask
+```
+
+Request:
+
+```json
+{
+  "question": "What does a BMS monitor?",
+  "top_k": 4
+}
+```
+
+Example response structure:
+
+```json
+{
+  "answer": "A battery management system monitors cell voltages, pack current, and temperatures. [1]",
   "citations": [
     {
       "citation": 1,
       "document": "ev_battery_basics.md",
-      "chunk_id": 3,
+      "chunk_id": 1,
       "score": 2.41,
-      "text": "..."
+      "text": "Relevant source passage..."
     }
   ],
-  "found_evidence": true
+  "found_evidence": true,
+  "question": "What does a BMS monitor?"
 }
 ```
 
-Scores and exact answer wording depend on the indexed content.
+The actual response depends on the indexed documents and retrieval results.
 
-## Run tests
+### Example 3: Health Check
 
-```bash
-python -m unittest discover -s tests -v
+Endpoint:
+
+```http
+GET /health
 ```
 
-## Configuration
+Expected response structure:
 
-| Variable | Default | Description |
+```json
+{
+  "status": "ok",
+  "database": true
+}
+```
+
+---
+
+## 9. Database Design
+
+AutoRAG uses SQLite for persistent document and chunk storage.
+
+### Documents Table
+
+Stores document metadata.
+
+| Column | Description |
+|---|---|
+| id | Unique document identifier |
+| source | Source filename |
+| content_hash | SHA-256 content hash |
+| created_at | Document ingestion timestamp |
+
+### Chunks Table
+
+Stores the individual document chunks.
+
+| Column | Description |
+|---|---|
+| id | Unique chunk identifier |
+| document_id | Associated document ID |
+| ordinal | Chunk position |
+| text | Actual chunk content |
+
+The database uses a foreign key relationship between documents and chunks.
+
+A unique content hash prevents identical document content from being inserted multiple times.
+
+---
+
+## 10. Retrieval and Answer Generation
+
+### BM25-Style Retrieval
+
+The retrieval module uses lexical matching to rank document chunks according to their relevance to the user's question.
+
+The implementation considers:
+
+- Query term frequency in each chunk.
+- Inverse document frequency.
+- Chunk length normalization.
+- Configurable number of retrieved chunks (`top_k`).
+
+The highest-scoring chunks are selected as evidence.
+
+### Extractive Answer Generation
+
+The answer module:
+
+1. Receives the user's question.
+2. Processes the retrieved chunks.
+3. Identifies sentences containing overlapping query terms.
+4. Selects up to three relevant sentences.
+5. Attaches source citations.
+6. Returns an explicit message if sufficient evidence is unavailable.
+
+This implementation is extractive rather than LLM-generated.
+
+---
+
+## 11. Configuration Parameters
+
+The application supports the following environment variables:
+
+| Variable | Default Value | Description |
 |---|---|---|
-| `AUTORAG_DB_PATH` | `data/autorag.db` | SQLite database path |
+| `AUTORAG_DB_PATH` | `data/autorag.db` | SQLite database location |
 | `AUTORAG_CHUNK_SIZE` | `900` | Maximum chunk size in characters |
-| `AUTORAG_CHUNK_OVERLAP` | `150` | Overlap between adjacent chunks |
+| `AUTORAG_CHUNK_OVERLAP` | `150` | Overlapping characters between chunks |
 | `AUTORAG_TOP_K` | `5` | Default number of retrieved chunks |
 
-## Limitations and next improvements
+---
 
-- Retrieval is lexical BM25-style ranking, not vector/embedding search. Synonyms may be missed.
-- The answer generator is extractive, not a generative language model.
-- Supported input formats are plain text and Markdown.
-- This starter project is intended for local learning and is not hardened for production or multi-user deployment.
+## 12. Testing
 
-Suggested intermediate extensions: add PDF parsing, embedding-based vector retrieval, a cross-encoder reranker, an LLM provider adapter, document deletion/versioning, and authentication. Keep each addition behind a separate module/interface.
+The project includes unit tests for its primary components.
 
-## Troubleshooting
+Run the complete test suite:
 
-- **No evidence found:** ingest documents first and use terms that appear in the source documents.
-- **Module not found:** activate the virtual environment and install `requirements.txt` from the project root.
-- **Database path issue:** ensure the parent directory is writable; the application creates it automatically.
-- **Port already in use:** run `uvicorn autorag.api:app --port 8001 --reload`.
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Test coverage includes:
+
+- Text normalization and chunking.
+- Chunk overlap validation.
+- Document retrieval.
+- Retrieval ranking.
+- Evidence-based answer generation.
+- Citation generation.
+
+---
+
+## 13. Current Limitations
+
+The current implementation is an educational RAG foundation and has the following limitations:
+
+1. Supports only Markdown and plain text documents.
+2. Uses lexical retrieval instead of embedding-based semantic search.
+3. Does not currently integrate an external LLM.
+4. Uses extractive answer generation.
+5. Does not include authentication or multi-user access control.
+6. Does not provide production-level security hardening.
+
+---
+
+## 14. Future Enhancements
+
+The following features can be added to evolve AutoRAG into an advanced RAG platform:
+
+- PDF and DOCX document ingestion.
+- Embedding-based semantic retrieval.
+- Vector database integration using FAISS, ChromaDB, or another vector store.
+- Hybrid search combining BM25 and vector retrieval.
+- Cross-encoder reranking.
+- LLM integration using OpenAI or other providers.
+- Conversational memory and chat history.
+- Document management and deletion.
+- Streamlit-based user interface.
+- Authentication and access control.
+- Retrieval evaluation and performance monitoring.
+
+---
+
+## 15. Learning Outcomes
+
+This project demonstrates practical implementation of:
+
+- Retrieval-Augmented Generation architecture.
+- Document processing and preprocessing.
+- Text chunking strategies.
+- Database integration using SQLite.
+- BM25-style information retrieval.
+- Evidence-based question answering.
+- REST API development using FastAPI.
+- Modular Python application development.
+- Unit testing and version control.
+
+---
+
+## 16. Author
+
+**Thribuvanesh K.**
+
+GitHub: [Lokesh1571](https://github.com/Lokesh1571)
+
+Project Repository: [AUTO-RAG](https://github.com/Lokesh1571/AUTO-RAG)
+
+---
 
 ## License
 
-This educational project is provided under the MIT License. See `LICENSE`.
+This project is distributed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+---
+
+**AutoRAG – Building a Foundation for Intelligent Document Retrieval and Question Answering.**
