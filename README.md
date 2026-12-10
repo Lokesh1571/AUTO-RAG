@@ -1,4 +1,4 @@
-# AutoRAG – Intermediate Level
+# AutoRAG – 
 
 ### A Modular Retrieval-Augmented Generation (RAG) System
 
